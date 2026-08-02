@@ -1,0 +1,24 @@
+[project]
+name = 'shipit'
+version = '0.1.0'
+description = 'A deterministic git shipping pipeline'
+requires-python = '>=3.11'
+# Stdlib only. tomllib arrived in 3.11, which is why that is the floor.
+dependencies = []
+
+[dependency-groups]
+dev = ['pytest>=8.0', 'ruff>=0.6']
+
+[tool.ruff]
+line-length = 100
+target-version = 'py311'
+
+[tool.ruff.format]
+quote-style = 'single'
+
+[tool.ruff.lint]
+select = ['E', 'F', 'I', 'UP', 'B', 'SIM']
+
+[tool.pytest.ini_options]
+testpaths = ['tools']
+python_files = ['test_*.py']

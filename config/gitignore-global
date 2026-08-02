@@ -1,0 +1,66 @@
+# Global gitignore — installed at ~/.gitignore_global and wired up with:
+#   git config --global core.excludesfile ~/.gitignore_global
+#
+# This is the safety net that protects every NEW repo by default, so nothing
+# depends on remembering to write a .gitignore first.
+
+# --- macOS ---------------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# --- Python --------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.ipynb_checkpoints/
+
+# --- Node ----------------------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# --- Secrets -------------------------------------------------------------
+# .env.example is deliberately NOT ignored — it belongs in the repo.
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.p12
+*.keystore
+credentials.json
+token.json
+
+# --- Terraform -----------------------------------------------------------
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+
+# --- Local working context ------------------------------------------------
+# Agent instructions and scratch plans stay on disk, out of git.
+CLAUDE.md
+plan.md
+plan-*.md
+.claude/settings.local.json
+
+# --- Editors --------------------------------------------------------------
+.idea/
+*.swp
+*.swo
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json

@@ -1,0 +1,142 @@
+# shipit configuration.
+# Regexes use TOML literal strings (single quotes) so backslashes are not escaped.
+
+[identity]
+# The canonical git identity. preflight warns when a repo is configured differently,
+# which is what splits a GitHub contribution graph across multiple names.
+name = 'Folade'
+email = 'Foladeakhibi@gmail.com'
+
+[commit]
+# The CLI appends a `Claude-Session:` trailer to commit messages. commit.py writes
+# messages programmatically, so this controls whether that trailer is included.
+# Off by default: one-line, no trailer.
+session_trailer = false
+# Conventional-commit types accepted in a commit spec.
+types = ['feat', 'fix', 'docs', 'style', 'refactor', 'perf', 'test', 'build', 'ci', 'chore']
+# Subject lines longer than this are rejected.
+max_subject_length = 72
+
+[thresholds]
+# A single file larger than this warns. GitHub warns at 50 MB and hard-rejects at 100 MB.
+large_file_mb = 5.0
+# Shannon entropy above this, on a long unbroken token, reads as a generated credential.
+entropy = 4.5
+# Minimum token length before entropy is even considered — short high-entropy strings
+# are almost always hashes in lockfiles, not secrets.
+entropy_min_length = 24
+# Seconds any single git subprocess may run before it is treated as a timeout.
+git_timeout = 15
+
+# ---------------------------------------------------------------------------
+# block — a match stops the run before anything is staged.
+# ---------------------------------------------------------------------------
+[[secret]]
+name = 'aws-access-key-id'
+pattern = '\b(?:AKIA|ASIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ABIA)[0-9A-Z]{16}\b'
+
+[[secret]]
+name = 'aws-secret-access-key'
+pattern = '''(?i)aws.{0,20}?(?:secret|private).{0,20}?["'=:\s]([0-9a-zA-Z/+]{40})'''
+
+[[secret]]
+name = 'private-key-header'
+pattern = '-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY(?: BLOCK)?-----'
+
+[[secret]]
+name = 'github-token'
+pattern = '\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[0-9A-Za-z_]{22,}\b'
+
+[[secret]]
+name = 'slack-token'
+pattern = '\bxox[baprs]-[0-9A-Za-z-]{10,}\b'
+
+[[secret]]
+name = 'anthropic-key'
+pattern = '\bsk-ant-[0-9A-Za-z_-]{20,}\b'
+
+[[secret]]
+name = 'openai-key'
+pattern = '\bsk-(?:proj-)?[0-9A-Za-z_-]{32,}\b'
+
+[[secret]]
+name = 'google-api-key'
+pattern = '\bAIza[0-9A-Za-z_-]{35}\b'
+
+[[secret]]
+name = 'generic-assignment'
+pattern = '''(?i)\b(?:api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|password|passwd)\b\s*[=:]\s*["']?([^\s"'#,;]{12,})'''
+
+[[secret]]
+name = 'connection-string-password'
+pattern = '(?i)\b(?:postgres|postgresql|mysql|mongodb(?:\+srv)?|redis|amqp)://[^:\s/]+:[^@\s]{6,}@'
+
+# Values that match a secret pattern but are obviously placeholders.
+#
+# Split deliberately. `contains` was once a single list holding generic words like
+# 'test', 'none' and 'example', matched as substrings — which meant a real credential
+# with 'test' anywhere inside it was silently allowed. See LESSONS.md.
+# Only unambiguous placeholder markers may go in `contains`; anything generic goes in
+# `exact`, where it must be the whole captured value.
+[secret_allowlist]
+# A line carrying this marker is exempt from secret findings. This is NOT an override
+# flag — it cannot be passed at the command line, it applies to exactly one line, and it
+# is committed next to the string it exempts, so it shows up in review. Test fixtures for
+# a secret scanner have to contain secret-shaped strings; without this, this repo could
+# not commit its own test file.
+inline_marker = 'shipit:allow'
+exact = [
+    'changeme', 'placeholder', 'example', 'dummy', 'redacted', 'todo',
+    'none', 'null', 'test', 'password', 'secret', 'undefined',
+    'your-api-key-here', 'AKIAIOSFODNN7EXAMPLE',
+]
+contains = [
+    'your-api-key', 'your_api_key', 'your-secret', 'my-api-key',
+    'xxxxxxxx', 'placeholder', 'changeme', 'redacted', 'notarealkey',
+    'EXAMPLE_KEY', 'dummy-value',
+]
+# Paths where a matching value is documentation, not a leak.
+paths = ['.env.example', '.env.sample', '.env.template', 'README.md', 'patterns.toml']
+
+# ---------------------------------------------------------------------------
+# warn — surfaced, never auto-fixed.
+# ---------------------------------------------------------------------------
+
+# Build output and dependency trees that should never be tracked.
+# flask_image_splitter has 1,892 tracked files under .venv/ — this is why.
+[junk]
+paths = [
+    '.venv/', 'venv/', 'env/', 'ENV/',
+    'node_modules/', '__pycache__/', '.pytest_cache/', '.mypy_cache/',
+    '.ruff_cache/', '.ipynb_checkpoints/',
+    'dist/', 'build/', '.next/', '.nuxt/', 'target/',
+    '.terraform/', '.serverless/',
+    '.DS_Store', 'Thumbs.db',
+]
+suffixes = ['.pyc', '.pyo', '.class', '.o', '.so', '.dylib', '.log', '.tfstate', '.tfstate.backup']
+
+# Working context that stays local. Folade has asked to untrack these repeatedly.
+[private]
+# WAT.md and LESSONS.md are deliberately absent: they are meant to be committed and
+# read. CLAUDE.md is the file that holds machine-specific working context.
+# 'deliverables/' is deliberately absent: demo-control-tower embeds
+# deliverables/screenshots/*.png in its README, so flagging it produced a
+# recommendation that would have broken a published page. See LESSONS.md.
+paths = [
+    'CLAUDE.md', 'PROJECT.md',
+    'master/', 'out/', '.tmp/',
+    'apply.txt', 'profile.md', 'applications.csv',
+]
+globs = ['plan*.md', '*-plan.md', '.env', '.env.*', '*.pem', '*.key', '*.p12', '*.keystore']
+# Exceptions — these look private but are meant to be published.
+allow = ['.env.example', '.env.sample', '.env.template']
+
+[branch]
+# Committing anywhere other than these warns.
+expected = ['main', 'master']
+
+[sweep]
+# Where /sweep looks for repos.
+root = '~/Desktop/projects'
+# Repos deliberately excluded from the fleet report.
+skip = []

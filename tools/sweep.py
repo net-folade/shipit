@@ -52,6 +52,40 @@ def find_repos(root: Path, skip: list[str] | None = None) -> list[Path]:
     )
 
 
+def enclosing_repo(start: Path, ceiling: Path | None = None) -> Path | None:
+    '''The repository `start` sits inside, if any. Stops at `ceiling` (default: home).'''
+    ceiling = ceiling or Path.home()
+    current = start
+    while True:
+        if is_git_repo(current):
+            return current
+        if current == ceiling or current.parent == current:
+            return None
+        current = current.parent
+
+
+def resolve_targets(target: Path | str | None, config: dict) -> list[Path]:
+    '''Work out which repositories a sweep should cover.
+
+    One repo when the target is one — `/sweep` inside a project reports that project,
+    not the other eighteen. A directory of repos sweeps them all. With no argument the
+    current directory decides, so the same command means "this repo" from inside one and
+    "everything" from the projects folder.
+    '''
+    path = Path(target).expanduser().resolve() if target else Path.cwd()
+
+    if is_git_repo(path):
+        return [path]
+
+    found = find_repos(path, config['sweep'].get('skip'))
+    if found:
+        return found
+
+    # Not a repo and holding none: we may be in a subdirectory of one.
+    enclosing = enclosing_repo(path)
+    return [enclosing] if enclosing else []
+
+
 def _issues(state: RepoState, config: dict) -> list[str]:
     '''Short, human-readable problems worth a line in the table.'''
     issues: list[str] = []
@@ -94,11 +128,22 @@ def _issues(state: RepoState, config: dict) -> list[str]:
     return issues
 
 
-def sweep(root: Path | str | None = None, config: dict | None = None) -> list[RepoRow]:
-    '''Scan every repo under `root` concurrently.'''
+def sweep(
+    root: Path | str | None = None,
+    config: dict | None = None,
+    all_repos: bool = False,
+) -> list[RepoRow]:
+    '''Scan the resolved target repositories concurrently.
+
+    `all_repos` forces the full fleet from `config.sweep.root`, which is how you get the
+    overview while standing inside a single project.
+    '''
     config = config or load_config()
-    target = Path(root or config['sweep']['root']).expanduser()
-    repos = find_repos(target, config['sweep'].get('skip'))
+    if all_repos:
+        fleet_root = Path(config['sweep']['root']).expanduser()
+        repos = find_repos(fleet_root, config['sweep'].get('skip'))
+    else:
+        repos = resolve_targets(root, config)
 
     def row_for(path: Path) -> RepoRow:
         # 'normal' is enough here — sweep reports counts, never builds a commit spec.
@@ -151,13 +196,19 @@ def render(rows: list[RepoRow], dirty_only: bool = False) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description='Health report across all repositories.')
-    parser.add_argument('root', nargs='?', default=None)
+    parser = argparse.ArgumentParser(description='Health report across repositories.')
+    parser.add_argument(
+        'root',
+        nargs='?',
+        default=None,
+        help='a repo, or a directory of repos. Default: the current directory.',
+    )
+    parser.add_argument('--all', action='store_true', help='force the full fleet report')
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--dirty-only', action='store_true')
     args = parser.parse_args(argv)
 
-    rows = sweep(args.root)
+    rows = sweep(args.root, all_repos=args.all)
 
     if args.json:
         print(json.dumps([r.to_dict() for r in rows], indent=2))

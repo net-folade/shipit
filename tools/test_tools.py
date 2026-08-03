@@ -512,6 +512,23 @@ def test_commit_handles_deletions(repo):
     assert not (repo / 'README.md').exists()
 
 
+def test_commit_handles_a_deletion_already_staged(repo):
+    '''A file `git rm`'d before /ship ever runs is already fully staged; `git add -A`
+    has nothing left to reconcile and used to fail with "pathspec did not match any
+    files".'''
+    from commit import apply_spec
+
+    (repo / 'old.md').write_text('# old\n')
+    run(repo, 'add', 'old.md')
+    run(repo, 'commit', '-q', '-m', 'chore: add old')
+    run(repo, 'rm', '-q', 'old.md')
+
+    apply_spec(repo, [{'files': ['old.md'], 'message': 'chore: drop old'}])
+
+    assert scan(repo).dirty_count == 0
+    assert not (repo / 'old.md').exists()
+
+
 # --------------------------------------------------------------------------
 # untrack
 # --------------------------------------------------------------------------
@@ -829,3 +846,44 @@ def test_scan_reports_branch_on_unborn_head(tmp_path):
     assert state.is_repo
     assert state.branch == 'main'
     assert state.has_commits is False
+
+
+def test_sweep_target_is_one_repo_when_inside_one(fleet):
+    '''/sweep inside a project reports that project, not the fleet.'''
+    from sweep import resolve_targets
+
+    targets = resolve_targets(fleet / 'beta', load_config())
+    assert [p.name for p in targets] == ['beta']
+
+
+def test_sweep_target_is_the_fleet_from_a_container_dir(fleet):
+    from sweep import resolve_targets
+
+    targets = resolve_targets(fleet, load_config())
+    assert {p.name for p in targets} == {'alpha', 'beta', 'gamma'}
+
+
+def test_sweep_target_walks_up_from_a_subdirectory(fleet):
+    '''Running it from tools/ inside a repo still means that repo.'''
+    from sweep import resolve_targets
+
+    inner = fleet / 'beta' / 'src' / 'deep'
+    inner.mkdir(parents=True)
+    targets = resolve_targets(inner, load_config())
+    assert [p.name for p in targets] == ['beta']
+
+
+def test_sweep_named_repo_scopes_to_it(fleet):
+    from sweep import sweep
+
+    rows = sweep(fleet / 'gamma')
+    assert len(rows) == 1
+    assert rows[0].name == 'gamma'
+
+
+def test_sweep_target_empty_when_nothing_found(tmp_path):
+    from sweep import resolve_targets
+
+    empty = tmp_path / 'nowhere'
+    empty.mkdir()
+    assert resolve_targets(empty, load_config()) == []

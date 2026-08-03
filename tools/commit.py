@@ -1,15 +1,12 @@
 '''Apply a commit spec, exactly and deterministically.
 
-A spec is JSON:
+Spec is JSON: [{"files": ["a.py", "b.py"], "message": "feat(api): add ranking endpoint"}, ...]
 
-    [{"files": ["a.py", "b.py"], "message": "feat(api): add ranking endpoint"}, ...]
+Every commit stages exactly the files the spec names — no `git add -A`/`git add .`
+anywhere in this repo (WAT.md §6). That's what makes "atomic commits" real instead of a hope.
 
-Every commit stages an explicit file list. There is no `git add -A` and no `git add .`
-anywhere in this repo — see WAT.md §6. Staging exactly what the spec names is what makes
-"atomic commits" mean something rather than being a hope.
-
-Before anything is staged, the spec is re-checked against preflight. A spec naming a file
-that blocks is refused outright. Passing --force does not exist; there is no override.
+The spec is re-checked against preflight before staging; a file that blocks is refused
+outright, and there is no --force override.
 
     python tools/commit.py --spec spec.json [PATH]
     python tools/commit.py --spec - [PATH]        # read spec from stdin
@@ -25,6 +22,7 @@ from pathlib import Path
 
 from common import GitError, git, load_config
 from preflight import preflight
+from repo_scan import _parse_status
 
 
 class CommitRefused(RuntimeError):
@@ -111,12 +109,21 @@ def apply_spec(
     for entry in spec:
         files, message = entry['files'], entry['message']
 
+        # A file already `git rm`'d before /ship runs is fully staged already — nothing
+        # in the worktree left for `-A` to reconcile, and re-adding it raises "pathspec
+        # did not match any files". Only pass along files that still have a pending
+        # worktree change.
+        status = git(path, 'status', '--porcelain=v1', '-z', '--', *files)
+        pending = {c.path for c in _parse_status(status.stdout) if c.worktree_status != ' '}
+        to_add = [f for f in files if f in pending]
+
         # `--` separates paths from revisions, so a file named like a branch is safe.
         # `-A` here is scoped to the named pathspecs only — it picks up deletions of
         # exactly those files. It is not `git add -A` over the worktree.
-        staged = git(path, 'add', '-A', '--', *files)
-        if staged.returncode != 0:
-            raise GitError(f'failed to stage {files}: {staged.stderr.strip()}')
+        if to_add:
+            staged = git(path, 'add', '-A', '--', *to_add)
+            if staged.returncode != 0:
+                raise GitError(f'failed to stage {to_add}: {staged.stderr.strip()}')
 
         if config['commit']['session_trailer'] is False and 'Claude-Session:' in message:
             message = '\n'.join(

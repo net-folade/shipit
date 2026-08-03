@@ -75,7 +75,7 @@ pattern = '(?i)\b(?:postgres|postgresql|mysql|mongodb(?:\+srv)?|redis|amqp)://[^
 #
 # Split deliberately. `contains` was once a single list holding generic words like
 # 'test', 'none' and 'example', matched as substrings — which meant a real credential
-# with 'test' anywhere inside it was silently allowed. See LESSONS.md.
+# with 'test' anywhere inside it was silently allowed.
 # Only unambiguous placeholder markers may go in `contains`; anything generic goes in
 # `exact`, where it must be the whole captured value.
 [secret_allowlist]
@@ -117,13 +117,12 @@ suffixes = ['.pyc', '.pyo', '.class', '.o', '.so', '.dylib', '.log', '.tfstate',
 
 # Working context that stays local. Folade has asked to untrack these repeatedly.
 [private]
-# WAT.md and LESSONS.md are deliberately absent: they are meant to be committed and
-# read. CLAUDE.md is the file that holds machine-specific working context.
+# WAT.md, CLAUDE.md, and LESSONS.md are agent instructions and logs — local only.
 # 'deliverables/' is deliberately absent: demo-control-tower embeds
 # deliverables/screenshots/*.png in its README, so flagging it produced a
-# recommendation that would have broken a published page. See LESSONS.md.
+# recommendation that would have broken a published page.
 paths = [
-    'CLAUDE.md', 'PROJECT.md',
+    'CLAUDE.md', 'PROJECT.md', 'WAT.md', 'LESSONS.md',
     'master/', 'out/', '.tmp/',
     'apply.txt', 'profile.md', 'applications.csv',
 ]

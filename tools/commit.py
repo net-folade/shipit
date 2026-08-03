@@ -20,7 +20,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from common import GitError, git, load_config
+from common import GitError, git, git_lines, load_config
 from preflight import preflight
 from repo_scan import _parse_status
 
@@ -132,8 +132,17 @@ def apply_spec(
 
         committed = git(path, 'commit', '-m', message, '--only', '--', *files)
         if committed.returncode != 0:
-            stderr = committed.stderr.strip() or committed.stdout.strip()
-            raise GitError(f'commit failed for {message!r}: {stderr}')
+            # `--only` pathspec matching can't see an already-staged deletion of a path
+            # that's also just been gitignored (a git quirk: `git diff --cached` shows it
+            # staged, but the pathspec resolves as if nothing matched). Safe to fall back
+            # to a plain commit only once the staged set is verified to be exactly this
+            # entry's files — otherwise an unrelated staged file could ride along.
+            staged_now = set(git_lines(path, 'diff', '--cached', '--name-only', '-z'))
+            if staged_now == set(files):
+                committed = git(path, 'commit', '-m', message)
+            if committed.returncode != 0:
+                stderr = committed.stderr.strip() or committed.stdout.strip()
+                raise GitError(f'commit failed for {message!r}: {stderr}')
 
         sha = git(path, 'rev-parse', 'HEAD').stdout.strip()
         applied.append(Applied(message=message.splitlines()[0], sha=sha[:8], files=list(files)))

@@ -529,6 +529,30 @@ def test_commit_handles_a_deletion_already_staged(repo):
     assert not (repo / 'old.md').exists()
 
 
+def test_commit_handles_untracking_a_newly_ignored_file(repo):
+    '''`git commit --only -- <path>`'s pathspec matching can't see an already-staged
+    deletion when that same path is also freshly gitignored — a git quirk, not a shipit
+    one — even though `git diff --cached` shows it staged. `untrack.py` followed by
+    `commit.py` hits exactly this combination.'''
+    from commit import apply_spec
+
+    (repo / 'ghost.md').write_text('boo\n')
+    run(repo, 'add', 'ghost.md')
+    run(repo, 'commit', '-q', '-m', 'chore: add ghost')
+
+    (repo / '.gitignore').write_text('ghost.md\n')
+    run(repo, 'add', '.gitignore')
+    run(repo, 'commit', '-q', '-m', 'chore: ignore ghost')
+
+    run(repo, 'rm', '--cached', '-q', 'ghost.md')
+
+    apply_spec(repo, [{'files': ['ghost.md'], 'message': 'chore: untrack ghost'}])
+
+    assert scan(repo).dirty_count == 0
+    assert (repo / 'ghost.md').exists()  # untracking never deletes from disk
+    assert 'ghost.md' not in run(repo, 'ls-files').stdout
+
+
 # --------------------------------------------------------------------------
 # untrack
 # --------------------------------------------------------------------------

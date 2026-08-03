@@ -1,19 +1,19 @@
 '''Decide whether a repository is safe to commit, and say what is wrong if not.
 
 Severities:
-  block  a suspected secret. Stops /ship before anything is staged. Nothing overrides it.
+  block  suspected secret — stops /ship before anything is staged, no override.
   warn   junk, private files, oversized blobs, wrong branch, identity drift. Surfaced,
          never auto-fixed.
-  info   observations worth printing but not acting on.
+  info   worth printing, not acted on.
 
-Entropy findings are `warn`, not `block`, deliberately: a lockfile hash and a real
-credential look identical to an entropy test, and a false hard-stop that cannot be
-overridden is worse than a warning that gets read. Regex matches — which name the
-credential format they found — are what block.
+Entropy findings are `warn`, not `block`: a lockfile hash and a real credential look
+identical to an entropy test, and a hard-stop that can't be overridden is worse than a
+warning that gets read. Only named regex matches — which identify the credential format
+found — block.
 
     python tools/preflight.py [PATH] [--json]
 
-Exit: 0 clean or info only, 1 warnings present, 2 blocked.
+Exit: 0 clean/info only, 1 warnings present, 2 blocked.
 '''
 
 from __future__ import annotations

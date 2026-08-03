@@ -1,40 +1,45 @@
 # Workflow — /sweep
 
-A read-only health report across every repository under `~/Desktop/projects`. Zero input.
-Nothing here writes to any repo.
+A read-only health report. Zero input. Nothing here writes to any repo.
 
 ## 1. Run it
 
 ```bash
-python <shipit>/tools/sweep.py --json
+python <shipit>/tools/sweep.py [target] --json
 ```
 
-One argument, optionally: a different root.
+Scope follows where you are, so the same command means the useful thing in both places:
+
+| Invocation | Reports |
+|---|---|
+| `/sweep` inside a repo (or any subdirectory of one) | that repo |
+| `/sweep` in a folder of repos | all of them |
+| `/sweep <name-or-path>` | that repo, or that folder's repos |
+| `/sweep --all` | the whole fleet, from anywhere |
 
 ## 2. Report
 
-Print the table as `sweep.py` renders it — do not rewrite it into prose. Then add a short
-read the table cannot give on its own:
+Print the table as `sweep.py` renders it — do not rewrite it into prose. Then add the
+read the table cannot give:
 
-- **What to do next.** Usually one sentence naming the repo with the most work pending.
-- **Anything structural.** A repo tracking a virtualenv, or several repos sharing the
-  same wrong identity, is worth calling out as one problem rather than N rows.
+- **What to do next**, usually one sentence naming the repo with the most pending work.
+- **Anything structural** — several repos sharing one wrong identity is one problem, not
+  N rows.
+
+For a single-repo sweep, skip the table if it is one line and just say the state.
 
 ## 3. Do not act
 
 `/sweep` reports. It does not commit, untrack, switch branches, or push — even when the
-fix is obvious.
-
-If something needs fixing, name the command and stop:
+fix is obvious. Name the command and stop:
 
 ```
 flask_image_splitter tracks 1,892 .venv/ files.
-  preview: python tools/untrack.py ~/Desktop/projects/flask_image_splitter --rule junk
+  preview: python tools/untrack.py <path> --rule junk
 ```
 
-Two cases that look like problems and usually are not — do not recommend a fix for
-either unless asked:
+Two things that look like problems and usually are not — do not offer a fix unless asked:
 
 - **A repo on a non-`main` branch.** `comfy-sits` sits on `demo-pages`, which is how its
-  GitHub Pages deploy works. Report it; do not offer to switch it.
-- **Uncommitted work in progress.** Dirty is a normal state, not a defect.
+  GitHub Pages deploy works.
+- **Uncommitted work.** Dirty is a normal state, not a defect.

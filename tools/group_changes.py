@@ -1,11 +1,11 @@
 '''Propose atomic commit groups from a repository's changed files.
 
 This tool *proposes*; the model disposes. Grouping by directory and change kind is
-mechanical and belongs here. Deciding that two groups are really one change, or naming
-what a group does, needs judgement and stays with the model — see WAT.md §1.
+mechanical and belongs here; deciding two groups are really one, or naming what a group
+does, needs judgement and stays with the model (WAT.md §1).
 
-Groups come back ordered so the resulting history reads sensibly: config and build
-changes first, then source, then tests, then docs.
+Groups come back ordered so history reads sensibly: config/build first, then source,
+tests, docs.
 
     python tools/group_changes.py [PATH] [--json]
 '''

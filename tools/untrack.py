@@ -1,12 +1,11 @@
 '''Remove files from git while leaving them on disk.
 
-This is the only tool in shipit that deletes anything from git, and it only ever runs
+The only tool in shipit that deletes anything from git, and it only ever runs
 `git rm --cached`. Working-tree files are never touched.
 
-It does NOT rewrite history. Untracking a file removes it from future commits; the blobs
-stay in the existing history, so a repo that has already pushed a virtualenv stays the
-same size on the remote. Reclaiming that needs a history rewrite, which is destructive
-and is not this tool's job.
+Does NOT rewrite history: untracking removes a file from future commits, but its blobs
+stay in existing history, so a repo that already pushed a virtualenv stays the same size
+on the remote. Reclaiming that needs a destructive history rewrite — not this tool's job.
 
 Dry run is the default. Nothing changes without --apply.
 

@@ -529,6 +529,29 @@ def test_commit_handles_a_deletion_already_staged(repo):
     assert not (repo / 'old.md').exists()
 
 
+def test_commit_gives_only_a_generous_timeout(repo, monkeypatch):
+    '''LESSONS.md: a 1,894-file untrack commit took ~21s against the default 15s
+    git_timeout, timed out mid-`--only`, and left a stale index.lock. The `--only`
+    commit call must ask for more than the default regardless of file count.'''
+    import commit
+
+    calls = []
+    real_git = commit.git
+
+    def spy(repo_, *args, **kwargs):
+        calls.append((args, kwargs.get('timeout')))
+        return real_git(repo_, *args, **kwargs)
+
+    monkeypatch.setattr(commit, 'git', spy)
+
+    (repo / 'a.py').write_text('a = 1\n')
+    commit.apply_spec(repo, [{'files': ['a.py'], 'message': 'feat: a'}])
+
+    only_calls = [t for args, t in calls if '--only' in args]
+    assert only_calls and all(t == commit.COMMIT_TIMEOUT for t in only_calls)
+    assert commit.COMMIT_TIMEOUT > load_config()['thresholds']['git_timeout']
+
+
 def test_commit_handles_untracking_a_newly_ignored_file(repo):
     '''`git commit --only -- <path>`'s pathspec matching can't see an already-staged
     deletion when that same path is also freshly gitignored — a git quirk, not a shipit

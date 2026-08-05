@@ -29,6 +29,13 @@ class CommitRefused(RuntimeError):
     '''The spec was rejected before anything was staged.'''
 
 
+# `--only`'s pathspec matching is roughly linear in file count: a 1,894-file untrack
+# commit took ~21s against the default 15s git_timeout, timed out, and left a stale
+# index.lock. untrack.py already gives its own bulk `rm --cached` a 180s floor for the
+# same reason — match it here rather than re-deriving the number per commit size.
+COMMIT_TIMEOUT = 180.0
+
+
 @dataclass
 class Applied:
     message: str
@@ -130,7 +137,7 @@ def apply_spec(
                 line for line in message.splitlines() if not line.startswith('Claude-Session:')
             ).rstrip()
 
-        committed = git(path, 'commit', '-m', message, '--only', '--', *files)
+        committed = git(path, 'commit', '-m', message, '--only', '--', *files, timeout=COMMIT_TIMEOUT)
         if committed.returncode != 0:
             # `--only` pathspec matching can't see an already-staged deletion of a path
             # that's also just been gitignored (a git quirk: `git diff --cached` shows it
@@ -139,7 +146,7 @@ def apply_spec(
             # entry's files — otherwise an unrelated staged file could ride along.
             staged_now = set(git_lines(path, 'diff', '--cached', '--name-only', '-z'))
             if staged_now == set(files):
-                committed = git(path, 'commit', '-m', message)
+                committed = git(path, 'commit', '-m', message, timeout=COMMIT_TIMEOUT)
             if committed.returncode != 0:
                 stderr = committed.stderr.strip() or committed.stdout.strip()
                 raise GitError(f'commit failed for {message!r}: {stderr}')

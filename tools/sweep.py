@@ -92,8 +92,6 @@ def _issues(state: RepoState, config: dict) -> list[str]:
 
     if state.detached:
         issues.append('detached HEAD')
-    elif state.branch and state.branch not in config['branch']['expected']:
-        issues.append(f'on {state.branch}')
 
     if state.identity_name and state.identity_name != config['identity']['name']:
         issues.append(f'identity "{state.identity_name}"')

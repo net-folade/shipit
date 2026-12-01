@@ -5,7 +5,7 @@ A read-only health report. Zero input. Nothing here writes to any repo.
 ## 1. Run it
 
 ```bash
-python <shipit>/tools/sweep.py [target] --json
+uv run --no-dev --project <shipit> <shipit>/tools/sweep.py [target] --json
 ```
 
 Scope follows where you are, so the same command means the useful thing in both places:
@@ -35,7 +35,7 @@ fix is obvious. Name the command and stop:
 
 ```
 flask_image_splitter tracks 1,892 .venv/ files.
-  preview: python tools/untrack.py <path> --rule junk
+  preview: uv run --no-dev --project <shipit> <shipit>/tools/untrack.py <path> --rule junk
 ```
 
 Two things that look like problems and usually are not — do not offer a fix unless asked:

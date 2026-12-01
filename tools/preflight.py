@@ -1,7 +1,7 @@
 '''Decide whether a repository is safe to commit, and say what is wrong if not.
 
 Severities:
-  block  suspected secret — stops /ship before anything is staged, no override.
+  block  suspected secret — stops /shipit before anything is staged, no override.
   warn   junk, private files, oversized blobs, wrong branch, identity drift. Surfaced,
          never auto-fixed.
   info   worth printing, not acted on.
@@ -238,15 +238,16 @@ def check_state(state: RepoState, config: dict) -> list[Finding]:
             )
         )
 
-    expected = config['branch']['expected']
+    default = config['branch']['default']
     if state.detached:
         findings.append(Finding(WARN, 'branch:detached', 'HEAD is detached — commits will be lost'))
-    elif state.branch and state.branch not in expected:
+    elif state.branch in default and state.remote:
         findings.append(
             Finding(
                 severity=WARN,
-                code='branch:unexpected',
-                message=f'on branch "{state.branch}", not {" or ".join(expected)}',
+                code='branch:default',
+                message=f'committing straight to "{state.branch}" — use a feature branch '
+                'to open a PR',
                 detail=state.branch,
             )
         )

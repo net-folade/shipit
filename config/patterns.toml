@@ -131,8 +131,8 @@ globs = ['plan*.md', '*-plan.md', '.env', '.env.*', '*.pem', '*.key', '*.p12', '
 allow = ['.env.example', '.env.sample', '.env.template']
 
 [branch]
-# Committing anywhere other than these warns.
-expected = ['main', 'master']
+# /shipit warns when committing straight to one of these.
+default = ['main', 'master']
 
 [sweep]
 # Where /sweep looks for repos.

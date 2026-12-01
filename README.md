@@ -5,7 +5,7 @@ A deterministic git shipping skill.
 ## Usage
 
 ```
-/ship            # scan, group, commit — then stop and ask before pushing
+/shipit          # scan, group, commit — then stop and ask before pushing
 /sweep           # health report; scope depends on where you run it
 /sweep <repo>    # just that repo
 /sweep --all     # the whole fleet, from anywhere
@@ -14,8 +14,8 @@ A deterministic git shipping skill.
 Tools also run standalone:
 
 ```bash
-python tools/preflight.py <repo> --json      # secrets, junk, identity, branch
-python tools/untrack.py <repo> --rule junk   # preview; --apply to execute
+uv run --no-dev tools/preflight.py <repo> --json      # secrets, junk, identity, branch
+uv run --no-dev tools/untrack.py <repo> --rule junk   # preview; --apply to execute
 ```
 
 ## Rules
@@ -34,5 +34,5 @@ Before first use, set your own name and email under `[identity]` in `config/patt
 — preflight warns when a repo's git identity doesn't match.
 
 ```bash
-python -m pytest tools/test_tools.py -q    # 78 tests, no network, no real repos touched
+uv run pytest tools/test_tools.py -q    # no network, no real repos touched
 ```

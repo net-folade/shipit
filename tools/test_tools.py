@@ -56,7 +56,7 @@ def config() -> dict:
 
 
 def test_every_secret_pattern_compiles(config):
-    '''LESSONS.md: a badly-quoted regex in patterns.toml must fail here, not in /ship.'''
+    '''LESSONS.md: a badly-quoted regex in patterns.toml must fail here, not in /shipit.'''
     assert config['secret'], 'no secret patterns loaded'
     for rule in config['secret']:
         re.compile(rule['pattern'])
@@ -265,6 +265,7 @@ def test_private_paths_match_but_examples_do_not(config):
 
 
 def test_clean_repo_reports_no_warnings(repo):
+    run(repo, 'checkout', '-q', '-b', 'feature')
     report = preflight(repo)
     assert report['ok']
     assert report['counts']['block'] == 0
@@ -307,10 +308,21 @@ def test_identity_mismatch_warns(repo):
     assert 'identity:name' in codes
 
 
-def test_unexpected_branch_warns(repo):
+def test_default_branch_warns(repo_with_remote):
+    report = preflight(repo_with_remote)
+    assert any(f['code'] == 'branch:default' for f in report['findings'])
+
+
+def test_default_branch_without_remote_does_not_warn(repo):
+    '''No remote means no PR to open, so the advice does not apply.'''
+    report = preflight(repo)
+    assert not any(f['code'] == 'branch:default' for f in report['findings'])
+
+
+def test_feature_branch_does_not_warn(repo):
     run(repo, 'checkout', '-q', '-b', 'demo-pages')
     report = preflight(repo)
-    assert any(f['code'] == 'branch:unexpected' for f in report['findings'])
+    assert not any(f['code'].startswith('branch:') for f in report['findings'])
 
 
 def test_large_file_warns(repo, config):
@@ -513,7 +525,7 @@ def test_commit_handles_deletions(repo):
 
 
 def test_commit_handles_a_deletion_already_staged(repo):
-    '''A file `git rm`'d before /ship ever runs is already fully staged; `git add -A`
+    '''A file `git rm`'d before /shipit ever runs is already fully staged; `git add -A`
     has nothing left to reconcile and used to fail with "pathspec did not match any
     files".'''
     from commit import apply_spec
@@ -757,7 +769,7 @@ def test_sweep_reports_dirty_and_branch(fleet):
     assert rows['alpha'].dirty == 0
     assert rows['beta'].dirty == 1
     assert rows['gamma'].branch == 'demo-pages'
-    assert any('demo-pages' in i for i in rows['gamma'].issues)
+    assert not any('demo-pages' in i for i in rows['gamma'].issues)
 
 
 def test_sweep_flags_missing_remote(fleet):

@@ -3,6 +3,7 @@ description: Scan, group, and commit the current repo — then stop before pushi
 ---
 
 Read `workflows/ship.md` in full and follow it exactly.
+In that file, `<shipit>` means the root of this repository.
 
 Target repository: $ARGUMENTS (default: the current working directory).
 

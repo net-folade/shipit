@@ -116,7 +116,7 @@ def apply_spec(
     for entry in spec:
         files, message = entry['files'], entry['message']
 
-        # A file already `git rm`'d before /ship runs is fully staged already — nothing
+        # A file already `git rm`'d before /shipit runs is fully staged already — nothing
         # in the worktree left for `-A` to reconcile, and re-adding it raises "pathspec
         # did not match any files". Only pass along files that still have a pending
         # worktree change.

@@ -1,14 +1,15 @@
-# Workflow — /ship
+# Workflow — /shipit
 
 Turn a dirty repository into atomic commits, then stop and ask before pushing.
 
-Steps 1–5 run with no input. Step 6 always stops. A `block` in step 2 ends the run before
+Steps 1–5 run with no input, except the branch question in step 2. Step 6 always stops
+and asks; step 7 asks only when it applies. A `block` in step 2 ends the run before
 anything is staged. Target is the current directory unless an argument names another.
 
 ## 1. Preflight
 
 ```bash
-python <shipit>/tools/preflight.py <repo> --json
+uv run --no-dev --project <shipit> <shipit>/tools/preflight.py <repo> --json
 ```
 
 Read the JSON. Do not run `git status` yourself — everything is in the report, and
@@ -24,15 +25,26 @@ not stage, do not offer to commit anyway. If it is a known test fixture, the fix
 read. Two deserve a sentence rather than a raw dump:
 
 - `tracked:junk-or-private` — say how many files, and name
-  `python <shipit>/tools/untrack.py <repo> --rule junk` to preview.
+  `uv run --no-dev --project <shipit> <shipit>/tools/untrack.py <repo> --rule junk` to preview.
 - `identity:*` — say it splits the contribution graph on GitHub.
 
 If `state.dirty_count` is 0, say "nothing to commit" and stop. That is a complete answer.
 
+**`branch:default` → stop and ask, before anything is committed.** The commits would go
+straight to the default branch, and moving them off later means rewriting history.
+Ask:
+
+```
+on <branch> — commit here, or create a feature branch first? (here / <branch-name>)
+```
+
+On a branch name, run `git -C <repo> switch -c <branch-name>` — uncommitted changes
+come along — and continue. On "here", continue as is.
+
 ## 3. Group
 
 ```bash
-python <shipit>/tools/group_changes.py <repo> --json
+uv run --no-dev --project <shipit> <shipit>/tools/group_changes.py <repo> --json
 ```
 
 A mechanical proposal from directories and file kinds. Your job is what it cannot do:
@@ -62,7 +74,7 @@ Types: `feat fix docs style refactor perf test build ci chore`.
 
 ```bash
 echo '[{"files":["a.py"],"message":"feat: ..."}]' \
-  | python <shipit>/tools/commit.py <repo> --spec -
+  | uv run --no-dev --project <shipit> <shipit>/tools/commit.py <repo> --spec -
 ```
 
 `commit.py` re-runs the block check before staging. Exit 2 means read the reason and fix
@@ -87,8 +99,27 @@ push to origin/<branch>?
 yes in the current message, then:
 
 ```bash
-python <shipit>/tools/push.py <repo> --json
+uv run --no-dev --project <shipit> <shipit>/tools/push.py <repo> --json
 ```
 
 If `verified` is `false`, the push reported success but the remote ref does not match
 local HEAD — say so, do not retry, never force.
+
+## 7. Offer a pull request
+
+Only after a push with `verified: true`, and only when the commits are not on a default
+branch: preflight raised no `branch:default`, or step 2 switched to a feature branch.
+Ask:
+
+```
+open a pull request for <branch>?
+```
+
+Wait for a yes in the current message, then:
+
+```bash
+cd <repo> && gh pr create --fill
+```
+
+Print the PR URL. If gh says a PR already exists for the branch, print that URL instead
+of creating another. Never merge.
